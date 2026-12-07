@@ -1,4 +1,4 @@
-package com.leap.bidapplication.ui.product
+package com.leap.bidapplication.data
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bed
@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import android.R.attr.onClick
 
 /**
  * One product for sale.
@@ -99,3 +100,6 @@ fun Product.bidIncrement(): Int = when {
 
 /** The lowest amount a new bid may be: the current price plus one step. */
 val Product.minBid: Int get() = price + bidIncrement()
+
+
+fun onClick(p1: com.leap.bidapplication.data.Product) {}

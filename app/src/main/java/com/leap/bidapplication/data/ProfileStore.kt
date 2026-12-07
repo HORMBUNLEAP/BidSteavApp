@@ -1,4 +1,5 @@
-package com.leap.bidapplication.ui.profile
+package com.leap.bidapplication.data
+
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -7,17 +8,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * The signed-in user's name and email, saved on the phone (SharedPreferences) so they
- * survive closing the app. Replace with your server / account data later; the screens only
- * talk to this object.
+ * The signed-in user's name and email, saved on the phone (SharedPreferences).
+ * Screens should observe the states so the UI updates correctly.
  */
 object ProfileStore {
     private var prefs: SharedPreferences? = null
-    private val nameState = mutableStateOf("Guest User")
-    private val emailState = mutableStateOf("guest@example.com")
+
+    // Exposed as MutableState so Compose can observe changes
+    val nameState = mutableStateOf("Guest User")
+    val emailState = mutableStateOf("guest@example.com")
 
     val name: String get() = nameState.value
     val email: String get() = emailState.value
@@ -49,13 +53,22 @@ object ProfileStore {
             else email.substringBefore("@").replaceFirstChar { it.uppercase() }
         update(chosenName, email)
     }
+
+    /** Call on logout. */
+    fun clear() {
+        nameState.value = "Guest User"
+        emailState.value = "guest@example.com"
+        prefs?.edit()?.clear()?.apply()
+    }
 }
 
-/** A Boolean setting that is remembered on the phone, e.g. `var on by rememberPrefBoolean("push", true)`. */
+/** A Boolean setting that is remembered on the phone. */
 @Composable
 fun rememberPrefBoolean(key: String, default: Boolean): MutableState<Boolean> {
     val prefs = LocalContext.current.getSharedPreferences("settings", Context.MODE_PRIVATE)
     val state = remember(key) { mutableStateOf(prefs.getBoolean(key, default)) }
-    LaunchedEffect(state.value) { prefs.edit().putBoolean(key, state.value).apply() }
+    LaunchedEffect(state.value) {
+        prefs.edit().putBoolean(key, state.value).apply()
+    }
     return state
 }

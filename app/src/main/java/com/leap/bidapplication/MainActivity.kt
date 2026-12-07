@@ -16,7 +16,7 @@ import com.leap.bidapplication.navigation.AppNavHost
 import com.leap.bidapplication.navigation.AppNavigator
 import com.leap.bidapplication.navigation.NavEntry
 import com.leap.bidapplication.navigation.Route
-import com.leap.bidapplication.ui.profile.ProfileStore
+import com.leap.bidapplication.data.ProfileStore
 import com.leap.bidapplication.ui.splash.SplashScreen
 
 class MainActivity : ComponentActivity() {

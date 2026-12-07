@@ -1,6 +1,5 @@
 package com.leap.bidapplication.ui.onboarding
 
-import DefaultTestScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState

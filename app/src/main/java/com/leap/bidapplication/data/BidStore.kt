@@ -1,4 +1,5 @@
-package com.leap.bidapplication.ui.bid
+package com.leap.bidapplication.data
+
 
 import androidx.compose.runtime.mutableStateMapOf
 

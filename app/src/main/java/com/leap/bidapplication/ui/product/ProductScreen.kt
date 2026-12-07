@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,10 +51,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.leap.bidapplication.data.Product
+import com.leap.bidapplication.data.asPrice
+import com.leap.bidapplication.data.sampleProducts
 import com.leap.bidapplication.ui.home.CategoryChip
+import com.leap.bidapplication.ui.profile.ProfileScreen
 
 private val Accent = Color(0xFF3B9AE1)
 private val Ink = Color(0xFF111827)
@@ -64,7 +70,7 @@ private val PageBg = Color(0xFFFAFAFC)
 /** The two ways the user can look at the products. */
 enum class ProductViewMode { List, Grid }
 
-private val productCategories = listOf("All", "Car", "Bed", "Electronic", "Other")
+val productCategories = listOf("All", "Car", "Bed", "Electronic", "Other")
 
 /**
  * Product tab: the user chooses between a list view and a grid view (top-right
@@ -185,7 +191,7 @@ private fun ProductList(products: List<Product>, onClick: (Product) -> Unit) {
 }
 
 @Composable
-private fun ProductRow(product: Product, onClick: (Product) -> Unit) {
+fun ProductRow(product: Product, onClick: (Product) -> Unit) {
     Surface(
         onClick = { onClick(product) },
         shape = RoundedCornerShape(18.dp),
@@ -278,5 +284,16 @@ internal fun ProductTile(
         ) {
             Icon(product.icon, contentDescription = product.name, tint = product.iconColor, modifier = Modifier.size(iconSize))
         }
+    }
+}
+
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun ProductScreenPreview() {
+    MaterialTheme {
+        ProductScreen(
+            onProductClick = {}
+        )
     }
 }

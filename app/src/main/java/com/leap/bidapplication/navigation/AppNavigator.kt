@@ -23,7 +23,7 @@ import com.leap.bidapplication.ui.onboarding.OnboardingScreen
 import com.leap.bidapplication.ui.product.ProductDetailScreen
 import com.leap.bidapplication.ui.product.ProductScreen
 import com.leap.bidapplication.ui.profile.ProfileScreen
-import com.leap.bidapplication.ui.profile.ProfileStore
+import com.leap.bidapplication.data.ProfileStore
 
 /**
  * Every screen in the app. To add a new page:
@@ -37,8 +37,10 @@ enum class Route { Onboarding, Login, SignUp, Home, Product, ProductDetail, Bid,
 val tabRoutes: Set<Route> = setOf(Route.Home, Route.Product, Route.Bid, Route.Profile)
 
 /** One page on the back stack, with an optional argument (for example a product id). */
-data class NavEntry(val route: Route, val arg: String? = null)
-
+data class NavEntry(
+    val route: Route,
+    val arg: String? = null
+)
 /**
  * Tiny navigator with a back stack. No extra library needed.
  *
@@ -153,9 +155,14 @@ fun AppNavHost(navigator: AppNavigator) {
 
                 Route.Bid -> BidScreen(
                     onProductClick = { product ->
-                        navigator.navigate(Route.ProductDetail, arg = product.id.toString())
+                        navigator.navigate(
+                            Route.ProductDetail,
+                            arg = product.id.toString()
+                        )
                     },
-                    onBrowse = { navigator.switchTab(Route.Product) },
+                    onBrowse = {
+                        navigator.switchTab(Route.Product)
+                    }
                 )
 
                 Route.Profile -> ProfileScreen(

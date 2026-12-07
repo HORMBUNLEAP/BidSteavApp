@@ -48,7 +48,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.leap.bidapplication.ui.bid.BidStore
+import com.leap.bidapplication.data.BidStore
+import com.leap.bidapplication.data.asPrice
+import com.leap.bidapplication.data.bidIncrement
+import com.leap.bidapplication.data.findProduct
+import com.leap.bidapplication.data.minBid
 
 private val Accent = Color(0xFF3B9AE1)
 private val Ink = Color(0xFF111827)

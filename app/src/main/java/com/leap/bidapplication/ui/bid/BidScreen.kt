@@ -1,5 +1,6 @@
 package com.leap.bidapplication.ui.bid
 
+import android.R.attr.onClick
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,10 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.leap.bidapplication.ui.product.Product
+import com.leap.bidapplication.data.BidStore
+import com.leap.bidapplication.data.Product
+import com.leap.bidapplication.data.asPrice
+import com.leap.bidapplication.data.findProduct
 import com.leap.bidapplication.ui.product.ProductTile
-import com.leap.bidapplication.ui.product.asPrice
-import com.leap.bidapplication.ui.product.findProduct
 
 private val Accent = Color(0xFF3B9AE1)
 private val Ink = Color(0xFF111827)
@@ -59,8 +61,13 @@ fun BidScreen(
 ) {
     // Reading BidStore.all here makes the list update when a bid changes.
     val myBids = BidStore.all.entries
-        .mapNotNull { (id, amount) -> findProduct(id)?.let { it to amount } }
+        .mapNotNull { (id, amount) ->
+            findProduct(id)?.let { product ->
+                product to amount
+            }
+        }
         .sortedBy { it.first.id }
+
 
     Column(
         Modifier
@@ -98,7 +105,7 @@ fun BidScreen(
 }
 
 @Composable
-private fun BidCard(product: Product, myBid: Int, onClick: (Product) -> Unit) {
+private fun BidCard(product: com.leap.bidapplication.data.Product, myBid: Int, onClick: (Product) -> Unit) {
     Surface(
         onClick = { onClick(product) },
         shape = RoundedCornerShape(18.dp),
@@ -140,6 +147,7 @@ private fun BidCard(product: Product, myBid: Int, onClick: (Product) -> Unit) {
         }
     }
 }
+
 
 @Composable
 private fun EmptyBids(onBrowse: () -> Unit) {

@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AdminPanelSettings
@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -68,15 +69,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-
-private val PageDark = Color(0xFF0C0A12)
+import com.leap.bidapplication.data.ProfileStore
+import com.leap.bidapplication.data.rememberPrefBoolean
+import com.leap.bidapplication.ui.onboarding.OnboardingScreen
+// or
+private val PageDark = Color(0xFF0F0F13)   // soft dark
+// or
 private val Purple = Color(0xFF7B6CF0)
 private val GlassFill = Color.White.copy(alpha = 0.07f)
 private val GlassBorder = Color.White.copy(alpha = 0.12f)
@@ -92,6 +97,10 @@ fun ProfileScreen(onLogout: () -> Unit) {
     val context = LocalContext.current
     var showEdit by remember { mutableStateOf(false) }
 
+    // Observe ProfileStore so the UI updates when name/email change
+    val name by ProfileStore.nameState
+    val email by ProfileStore.emailState
+
     // settings saved on the phone
     var pushOn by rememberPrefBoolean("push", true)
     var outbidOn by rememberPrefBoolean("outbid", true)
@@ -100,15 +109,22 @@ fun ProfileScreen(onLogout: () -> Unit) {
 
     // is the app allowed to show notifications? (re-checked when the user comes back from system settings)
     var notifAllowed by remember { mutableStateOf(notificationsAllowed(context)) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { notifAllowed = notificationsAllowed(context) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        notifAllowed = notificationsAllowed(context)
+    }
 
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
         notifAllowed = notificationsAllowed(context)
         pushOn = granted
     }
+
     val pushEffective = pushOn && notifAllowed
     val version = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.0"
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "1.0"
     }
 
     Box(
@@ -146,7 +162,13 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     .padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Profile", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(
+                    "Profile",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
                 Box(
                     Modifier
                         .size(44.dp)
@@ -156,12 +178,20 @@ fun ProfileScreen(onLogout: () -> Unit) {
                         .clickable { showEdit = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.Edit, "Edit profile", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = "Edit profile",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
 
             // avatar + name + email
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Spacer(Modifier.height(16.dp))
                 Box(
                     Modifier
@@ -171,16 +201,59 @@ fun ProfileScreen(onLogout: () -> Unit) {
                         .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(initialsOf(ProfileStore.name), color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        initialsOf(name),
+                        color = Color.White,
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(ProfileStore.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                Text(ProfileStore.email, color = TextSoft, fontSize = 14.sp)
+                Text(
+                    name,
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    email,
+                    color = TextSoft,
+                    fontSize = 14.sp
+                )
             }
-
             Spacer(Modifier.height(22.dp))
-            CreditsBanner(onBuy = { /* TODO: open your payment / top-up screen */ })
-
+            SectionLabel("About")
+            GlassCard {
+                SettingRow(
+                    icon = Icons.Outlined.Person,
+                    title = "ID",
+                    value = ProfileStore.userId
+                )
+                RowDivider()
+                SettingRow(
+                    icon = Icons.Outlined.QuestionMark,
+                    title = "Help and Feedback",
+                    onClick = { /* TODO */ }
+                )
+                RowDivider()
+                SettingRow(
+                    icon = Icons.Outlined.Shield,
+                    title = "Privacy Policy",
+                    onClick = { /* TODO */ }
+                )
+                RowDivider()
+                SettingRow(
+                    icon = Icons.Outlined.Description,
+                    title = "User Agreement",
+                    onClick = { /* TODO */ }
+                )
+                RowDivider()
+                SettingRow(
+                    icon = Icons.Outlined.Info,
+                    title = "Version",
+                    value = version
+                )
+            }
             Spacer(Modifier.height(22.dp))
             SectionLabel("Notifications")
             GlassCard {
@@ -207,20 +280,32 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     icon = Icons.Outlined.Gavel,
                     title = "Outbid alerts",
                     subtitle = "When someone beats your bid",
-                    trailing = { GlassSwitch(checked = outbidOn && pushEffective, enabled = pushEffective) { outbidOn = it } }
+                    trailing = {
+                        GlassSwitch(
+                            checked = outbidOn && pushEffective,
+                            enabled = pushEffective
+                        ) { outbidOn = it }
+                    }
                 )
                 RowDivider()
                 SettingRow(
                     icon = Icons.Outlined.Timer,
                     title = "Ending soon reminders",
                     subtitle = "Before an auction you bid on ends",
-                    trailing = { GlassSwitch(checked = endingOn && pushEffective, enabled = pushEffective) { endingOn = it } }
+                    trailing = {
+                        GlassSwitch(
+                            checked = endingOn && pushEffective,
+                            enabled = pushEffective
+                        ) { endingOn = it }
+                    }
                 )
                 RowDivider()
                 SettingRow(
                     icon = Icons.Outlined.Vibration,
                     title = "Sound and vibration",
-                    trailing = { GlassSwitch(checked = soundOn) { soundOn = it } }
+                    trailing = {
+                        GlassSwitch(checked = soundOn) { soundOn = it }
+                    }
                 )
             }
 
@@ -256,19 +341,6 @@ fun ProfileScreen(onLogout: () -> Unit) {
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
-            SectionLabel("About")
-            GlassCard {
-                SettingRow(Icons.Outlined.Person, "ID", value = ProfileStore.userId)
-                RowDivider()
-                SettingRow(Icons.Outlined.QuestionMark, "Help and Feedback", onClick = { /* TODO */ })
-                RowDivider()
-                SettingRow(Icons.Outlined.Shield, "Privacy Policy", onClick = { /* TODO */ })
-                RowDivider()
-                SettingRow(Icons.Outlined.Description, "User Agreement", onClick = { /* TODO */ })
-                RowDivider()
-                SettingRow(Icons.Outlined.Info, "Version", value = version)
-            }
 
             Spacer(Modifier.height(18.dp))
             GlassCard {
@@ -277,7 +349,10 @@ fun ProfileScreen(onLogout: () -> Unit) {
                     title = "Log out",
                     titleColor = Danger,
                     iconTint = Danger,
-                    onClick = onLogout
+                    onClick = {
+                        ProfileStore.clear()
+                        onLogout()
+                    }
                 )
             }
             Spacer(Modifier.height(24.dp))
@@ -286,10 +361,10 @@ fun ProfileScreen(onLogout: () -> Unit) {
 
     if (showEdit) {
         EditProfileDialog(
-            initialName = ProfileStore.name,
-            initialEmail = ProfileStore.email,
-            onSave = { name, email ->
-                ProfileStore.update(name, email)
+            initialName = name,
+            initialEmail = email,
+            onSave = { newName, newEmail ->
+                ProfileStore.update(newName, newEmail)
                 showEdit = false
             },
             onDismiss = { showEdit = false }
@@ -302,14 +377,17 @@ fun ProfileScreen(onLogout: () -> Unit) {
 private fun notificationsAllowed(context: Context): Boolean =
     NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             (Build.VERSION.SDK_INT < 33 ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                    android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED)
 
 private fun openNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }.onFailure { openAppSettings(context) }
+    runCatching { context.startActivity(intent) }
+        .onFailure { openAppSettings(context) }
 }
 
 private fun openAppSettings(context: Context) {
@@ -320,13 +398,24 @@ private fun openAppSettings(context: Context) {
 }
 
 private fun initialsOf(name: String): String =
-    name.trim().split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "?" }
+    name.trim()
+        .split(" ")
+        .filter { it.isNotEmpty() }
+        .take(2)
+        .joinToString("") { it.first().uppercase() }
+        .ifEmpty { "?" }
 
 // ───────────────────────── pieces ─────────────────────────
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, color = TextSoft, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+    Text(
+        text,
+        color = TextSoft,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
+    )
 }
 
 @Composable
@@ -380,12 +469,14 @@ private fun SettingRow(
                 .border(1.dp, GlassBorder, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = titleColor, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            if (subtitle != null) Text(subtitle, color = TextSoft, fontSize = 12.sp)
+            if (subtitle != null) {
+                Text(subtitle, color = TextSoft, fontSize = 12.sp)
+            }
         }
         if (value != null) {
             Spacer(Modifier.width(8.dp))
@@ -395,13 +486,22 @@ private fun SettingRow(
             Spacer(Modifier.width(8.dp))
             trailing()
         } else if (onClick != null) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = TextSoft, modifier = Modifier.size(22.dp))
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = TextSoft,
+                modifier = Modifier.size(22.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun GlassSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChange: (Boolean) -> Unit) {
+private fun GlassSwitch(
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -423,7 +523,7 @@ private fun GlassSwitch(checked: Boolean, enabled: Boolean = true, onCheckedChan
     )
 }
 
-/** "Get more Credits" card from the design. The Buy Now button calls [onBuy]. */
+/** "Get more Credits" card. The Buy Now button calls [onBuy]. */
 @Composable
 private fun CreditsBanner(onBuy: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
@@ -431,24 +531,46 @@ private fun CreditsBanner(onBuy: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.linearGradient(listOf(Purple.copy(alpha = 0.45f), Color.White.copy(alpha = 0.10f))))
+            .background(
+                Brush.linearGradient(
+                    listOf(Purple.copy(alpha = 0.45f), Color.White.copy(alpha = 0.10f))
+                )
+            )
             .border(1.dp, GlassBorder, shape)
             .padding(20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Get more Credits", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Get more Credits",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
             Spacer(Modifier.height(4.dp))
-            Text("Top up to place bigger bids", color = TextSoft, fontSize = 13.sp)
+            Text(
+                "Top up to place bigger bids",
+                color = TextSoft,
+                fontSize = 13.sp
+            )
             Spacer(Modifier.height(16.dp))
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFB9B6FF), Color(0xFFFFC98B))))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFFB9B6FF), Color(0xFFFFC98B))
+                        )
+                    )
                     .clickable(onClick = onBuy)
                     .padding(horizontal = 26.dp, vertical = 11.dp)
             ) {
-                Text("Buy Now", color = Color(0xFF1B1530), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Buy Now",
+                    color = Color(0xFF1B1530),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
         MoneyBag(Modifier.size(112.dp))
@@ -464,22 +586,40 @@ private fun MoneyBag(modifier: Modifier = Modifier) {
             val gold = Color(0xFFFFC93C)
             val goldDark = Color(0xFFE0A100)
             val bag = Color(0xFF6D4FD6)
+
             // bag body and neck
             drawCircle(bag, radius = w * 0.34f, center = Offset(w * 0.46f, w * 0.68f))
             drawRoundRect(
-                bag, topLeft = Offset(w * 0.34f, w * 0.30f),
+                bag,
+                topLeft = Offset(w * 0.34f, w * 0.30f),
                 size = androidx.compose.ui.geometry.Size(w * 0.24f, w * 0.20f),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f)
             )
             // rope
-            drawLine(Color(0xFFE8B35A), Offset(w * 0.30f, w * 0.40f), Offset(w * 0.62f, w * 0.40f), strokeWidth = w * 0.05f, cap = StrokeCap.Round)
+            drawLine(
+                Color(0xFFE8B35A),
+                Offset(w * 0.30f, w * 0.40f),
+                Offset(w * 0.62f, w * 0.40f),
+                strokeWidth = w * 0.05f,
+                cap = StrokeCap.Round
+            )
             // coins
-            listOf(Offset(w * 0.30f, w * 0.14f) to 0.11f, Offset(w * 0.52f, w * 0.10f) to 0.10f, Offset(w * 0.76f, w * 0.22f) to 0.10f).forEach { (c, r) ->
+            listOf(
+                Offset(w * 0.30f, w * 0.14f) to 0.11f,
+                Offset(w * 0.52f, w * 0.10f) to 0.10f,
+                Offset(w * 0.76f, w * 0.22f) to 0.10f
+            ).forEach { (c, r) ->
                 drawCircle(gold, radius = w * r, center = c)
                 drawCircle(goldDark, radius = w * r, center = c, style = Stroke(width = w * 0.02f))
             }
         }
-        Text("\$", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 26.dp, end = 8.dp))
+        Text(
+            "$",
+            color = Color.White,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(top = 26.dp, end = 8.dp)
+        )
     }
 }
 
@@ -492,23 +632,51 @@ private fun EditProfileDialog(
 ) {
     var name by remember { mutableStateOf(initialName) }
     var email by remember { mutableStateOf(initialEmail) }
-    val valid = name.isNotBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+    val valid = name.isNotBlank() &&
+            android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit profile") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Full name") }, singleLine = true)
                 OutlinedTextField(
-                    email, { email = it }, label = { Text("Email") }, singleLine = true,
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Full name") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email") },
+                    singleLine = true,
                     isError = email.isNotBlank() && !valid && name.isNotBlank()
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name.trim(), email.trim()) }, enabled = valid) { Text("Save") }
+            TextButton(
+                onClick = { onSave(name.trim(), email.trim()) },
+                enabled = valid
+            ) {
+                Text("Save")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
     )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun ProfileScreenPreview() {
+    MaterialTheme {
+        ProfileScreen(
+            onLogout = {}
+        )
+    }
 }

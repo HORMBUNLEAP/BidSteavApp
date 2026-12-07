@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,8 +49,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.leap.bidapplication.data.Product
+import com.leap.bidapplication.data.sampleProducts
+import com.leap.bidapplication.ui.product.ProductRow
+import com.leap.bidapplication.ui.product.productCategories
 
 private val Accent = Color(0xFF3B9AE1)
 private val Ink = Color(0xFF111827)
@@ -70,30 +76,28 @@ data class AuctionItem(
     val timeLabel: String,
     val imageRes: Int? = null,
     val placeholderTint: Color = Color(0xFF9CA3AF),
-    // used by the filter popup
     val category: String = "Car",
     val priceValue: Int = 0,
     val minutesLeft: Int = 0,
 )
 
-// "More" opens the filter popup instead of filtering
 private const val MORE_CHIP = "More"
 private val categories = listOf("All", "Car", "Bed", "Electronic", "Other", MORE_CHIP)
 private val filterCategories = categories - MORE_CHIP
 
 private val currentAuctions = listOf(
-    AuctionItem("2022 BMW M5", "Current Bid: \$85,000", "Ending in 2h 15m", placeholderTint = Color(0xFF8E959E), priceValue = 85_000, minutesLeft = 135),
-    AuctionItem("2023 Tesla Model X", "Current Bid: \$72,500", "Ending in 5h 30m", placeholderTint = Color(0xFF2B2E34), priceValue = 72_500, minutesLeft = 330),
-    AuctionItem("2021 Porsche 911 GT3", "Current Bid: \$140,000", "Ending in 8h 45m", placeholderTint = Color(0xFF2F7FD8), priceValue = 140_000, minutesLeft = 525),
-    AuctionItem("2018 Mercedes-Benz G63 AMG", "Current Bid: \$95,000", "Ending in 12h 10m", placeholderTint = Color(0xFF3A3D42), priceValue = 95_000, minutesLeft = 730),
+    AuctionItem("2022 BMW M5", "Current Bid: $85,000", "Ending in 2h 15m", placeholderTint = Color(0xFF8E959E), priceValue = 85_000, minutesLeft = 135),
+    AuctionItem("2023 Tesla Model X", "Current Bid: $72,500", "Ending in 5h 30m", placeholderTint = Color(0xFF2B2E34), priceValue = 72_500, minutesLeft = 330),
+    AuctionItem("2021 Porsche 911 GT3", "Current Bid: $140,000", "Ending in 8h 45m", placeholderTint = Color(0xFF2F7FD8), priceValue = 140_000, minutesLeft = 525),
+    AuctionItem("2018 Mercedes-Benz G63 AMG", "Current Bid: $95,000", "Ending in 12h 10m", placeholderTint = Color(0xFF3A3D42), priceValue = 95_000, minutesLeft = 730),
 )
 
 private val featuredVehicles = listOf(
-    AuctionItem("2020 Lamborghini Huracan Evo", "Reserve Price: \$180,000", "Starts in 1d 4h", placeholderTint = Color(0xFFE8731C)),
+    AuctionItem("2020 Lamborghini Huracan Evo", "Reserve Price: $180,000", "Starts in 1d 4h", placeholderTint = Color(0xFFE8731C)),
 )
 
 private val upcomingAuctions = listOf(
-    AuctionItem("2022 Ferrari Roma", "Starts at \$200,000", "Starts in 3d 12h", placeholderTint = Color(0xFF9AA0A8)),
+    AuctionItem("2022 Ferrari Roma", "Starts at $200,000", "Starts in 3d 12h", placeholderTint = Color(0xFF9AA0A8)),
 )
 
 @Composable
@@ -103,10 +107,16 @@ fun HomeScreen(
     onNotificationsClick: () -> Unit = {},
     onViewAllClick: () -> Unit = {},
     onAuctionClick: (AuctionItem) -> Unit = {},
+    onProductClick: (Product) -> Unit = {},
 ) {
     var filter by rememberSaveable(stateSaver = AuctionFilterSaver) { mutableStateOf(AuctionFilter()) }
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val visibleAuctions = remember(filter) { currentAuctions.applyFilter(filter) }
+
+    var selectedCategory by rememberSaveable { mutableStateOf("All") }
+    val filteredProducts = remember(selectedCategory) {
+        sampleProducts.filter { selectedCategory == "All" || it.category == selectedCategory }
+    }
 
     Column(
         Modifier
@@ -130,39 +140,65 @@ fun HomeScreen(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item { HeroBanner() }
+            item(key = "hero") { HeroBanner() }
 
-            item {
+            item(key = "top_deals_header") {
                 Spacer(Modifier.height(4.dp))
                 SectionHeader("Top Deals", onViewAll = onViewAllClick)
             }
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(categories) { category ->
+
+            item(key = "category_chips") {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(productCategories, key = { it }) { name ->
                         CategoryChip(
-                            text = category,
-                            selected = category == filter.category,
-                            onClick = {
-                                if (category == MORE_CHIP) showFilter = true
-                                else filter = filter.copy(category = category)
-                            }
+                            text = name,
+                            selected = name == selectedCategory,
+                            onClick = { selectedCategory = name }
                         )
                     }
                 }
             }
 
-            item { SectionHeader("Current Auctions", onViewAll = onViewAllClick) }
-            if (visibleAuctions.isEmpty()) {
-                item { EmptyResults(onReset = { filter = AuctionFilter() }) }
+            if (filteredProducts.isEmpty()) {
+                item(key = "empty_products") {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No products in this category", color = Gray, fontSize = 14.sp)
+                    }
+                }
             } else {
-                items(visibleAuctions) { AuctionCard(it, onAuctionClick) }
+                items(filteredProducts, key = { "product_${it.id}" }) { product ->
+                    ProductRow(product = product, onClick = onProductClick)
+                }
             }
 
-            item { SectionHeader("Featured Vehicles") }
-            items(featuredVehicles) { AuctionCard(it, onAuctionClick) }
+            item(key = "current_auctions_header") {
+                SectionHeader("Current Auctions", onViewAll = onViewAllClick)
+            }
+            if (visibleAuctions.isEmpty()) {
+                item(key = "empty_auctions") { EmptyResults(onReset = { filter = AuctionFilter() }) }
+            } else {
+                items(visibleAuctions, key = { "auction_${it.title}" }) { item ->
+                    AuctionCard(item, onAuctionClick)
+                }
+            }
 
-            item { SectionHeader("Upcoming Auctions") }
-            items(upcomingAuctions) { AuctionCard(it, onAuctionClick) }
+            item(key = "featured_header") { SectionHeader("Featured Vehicles") }
+            items(featuredVehicles, key = { "featured_${it.title}" }) { item ->
+                AuctionCard(item, onAuctionClick)
+            }
+
+            item(key = "upcoming_header") { SectionHeader("Upcoming Auctions") }
+            items(upcomingAuctions, key = { "upcoming_${it.title}" }) { item ->
+                AuctionCard(item, onAuctionClick)
+            }
         }
     }
 
@@ -293,7 +329,6 @@ private fun HeroBanner(imageRes: Int? = null) {
                     .size(110.dp)
             )
         }
-        // dark scrim so the text stays readable on any photo
         Box(
             Modifier
                 .fillMaxSize()
@@ -410,5 +445,20 @@ private fun AuctionImage(item: AuctionItem) {
         ) {
             Icon(Icons.Filled.DirectionsCar, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(34.dp))
         }
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun HomeScreenPreview() {
+    MaterialTheme {
+        HomeScreen(
+            onFilterClick = {},
+            onSearchClick = {},
+            onNotificationsClick = {},
+            onViewAllClick = {},
+            onAuctionClick = {},
+            onProductClick = {},
+        )
     }
 }
