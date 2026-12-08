@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.HorizontalDivider
@@ -59,7 +58,10 @@ import com.leap.bidapplication.data.Product
 import com.leap.bidapplication.data.asPrice
 import com.leap.bidapplication.data.sampleProducts
 import com.leap.bidapplication.ui.home.CategoryChip
-import com.leap.bidapplication.ui.profile.ProfileScreen
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.IconButton
+import com.leap.bidapplication.ui.favorites.FavoritesStore
 
 private val Accent = Color(0xFF3B9AE1)
 private val Ink = Color(0xFF111827)
@@ -199,12 +201,29 @@ fun ProductRow(product: Product, onClick: (Product) -> Unit) {
         border = BorderStroke(1.dp, CardBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProductTile(product, Modifier.size(92.dp), iconSize = 48.dp, corner = 16.dp)
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ProductTile(
+                product,
+                Modifier.size(92.dp),
+                iconSize = 48.dp,
+                corner = 16.dp
+            )
+
             Spacer(Modifier.width(14.dp))
+
             Column(Modifier.weight(1f)) {
-                Text(product.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    product.name,
+                    color = Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
                 Spacer(Modifier.height(2.dp))
+
                 Text(
                     product.description,
                     color = Gray,
@@ -213,45 +232,111 @@ fun ProductRow(product: Product, onClick: (Product) -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 Spacer(Modifier.height(6.dp))
-                Text(product.price.asPrice(), color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+
+                Text(
+                    product.price.asPrice(),
+                    color = Accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, "Details", tint = Ink, modifier = Modifier.size(20.dp))
+
+            IconButton(
+                onClick = { FavoritesStore.toggle(product.id) }
+            ) {
+                Icon(
+                    imageVector = if (FavoritesStore.isFavorite(product.id))
+                        Icons.Filled.Favorite
+                    else
+                        Icons.Outlined.FavoriteBorder,
+                    contentDescription = "Add to favorites",
+                    tint = if (FavoritesStore.isFavorite(product.id))
+                        Color(0xFFE53950)
+                    else
+                        Gray
+                )
+            }
         }
     }
 }
-
 // ───────────────────────── grid mode ─────────────────────────
 
+
 @Composable
-private fun ProductGrid(products: List<Product>, onClick: (Product) -> Unit) {
+private fun ProductGrid(
+    products: List<Product>,
+    onClick: (Product) -> Unit
+) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            bottom = 20.dp
+        ),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         items(products, key = { it.id }) { product ->
-            Column(Modifier.clickable { onClick(product) }) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+            ) {
+                // Product image
                 ProductTile(
-                    product,
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f),
+                    product = product,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable { onClick(product) },
                     iconSize = 72.dp,
                     corner = 22.dp
                 )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    product.name,
-                    color = Ink,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(product.price.asPrice(), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+
+                // Favorite button
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp),
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 3.dp
+                ) {
+                    IconButton(
+                        onClick = {
+                            FavoritesStore.toggle(product.id)
+                        },
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (
+                                FavoritesStore.isFavorite(product.id)
+                            ) {
+                                Icons.Filled.Favorite
+                            } else {
+                                Icons.Outlined.FavoriteBorder
+                            },
+                            contentDescription = if (
+                                FavoritesStore.isFavorite(product.id)
+                            ) {
+                                "Remove from favorites"
+                            } else {
+                                "Add to favorites"
+                            },
+                            tint = if (
+                                FavoritesStore.isFavorite(product.id)
+                            ) {
+                                Color(0xFFE53950)
+                            } else {
+                                Gray
+                            },
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
             }
         }
     }

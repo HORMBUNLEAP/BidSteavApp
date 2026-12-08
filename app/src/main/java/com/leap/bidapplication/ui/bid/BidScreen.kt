@@ -1,6 +1,5 @@
 package com.leap.bidapplication.ui.bid
 
-import android.R.attr.onClick
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

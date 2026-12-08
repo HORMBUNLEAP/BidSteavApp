@@ -19,6 +19,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.leap.bidapplication.Components.AuctionCard
+import com.leap.bidapplication.Components.FavoriteButton
+import com.leap.bidapplication.Components.ItemImage
+import com.leap.bidapplication.Components.PriceRow
+import com.leap.bidapplication.Components.SectionHeader
+import com.leap.bidapplication.Components.SurfaceGray
+import com.leap.bidapplication.Model.AuctionItem
+import com.leap.bidapplication.Model.formatTimeLeftShort
+import com.leap.bidapplication.Model.homeTabs
 
 @Composable
 fun HomeScreen(

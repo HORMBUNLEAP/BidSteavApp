@@ -5,19 +5,33 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.leap.bidapplication.Screen.Icons
+import com.leap.bidapplication.Model.AuctionItem
+import com.leap.bidapplication.Model.formatPrice
+import com.leap.bidapplication.Model.formatTimeLeftShort
 
 val SurfaceGray = Color(0xFFF4F4F4)
 val BidRed = Color(0xFFE5173F)
@@ -32,7 +46,7 @@ enum class BottomTab(val route: String, val label: String, val selected: ImageVe
 @Composable
 fun BidBottomBar(currentRoute: String?, onSelect: (BottomTab) -> Unit) {
     NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
-        BottomTab.values().forEach { tab ->
+        BottomTab.entries.forEach { tab ->
             val selected = currentRoute == tab.route
             NavigationBarItem(
                 selected = selected,

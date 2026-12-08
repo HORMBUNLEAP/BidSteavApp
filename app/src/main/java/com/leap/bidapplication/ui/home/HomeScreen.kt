@@ -86,18 +86,18 @@ private val categories = listOf("All", "Car", "Bed", "Electronic", "Other", MORE
 private val filterCategories = categories - MORE_CHIP
 
 private val currentAuctions = listOf(
-    AuctionItem("2022 BMW M5", "Current Bid: $85,000", "Ending in 2h 15m", placeholderTint = Color(0xFF8E959E), priceValue = 85_000, minutesLeft = 135),
-    AuctionItem("2023 Tesla Model X", "Current Bid: $72,500", "Ending in 5h 30m", placeholderTint = Color(0xFF2B2E34), priceValue = 72_500, minutesLeft = 330),
-    AuctionItem("2021 Porsche 911 GT3", "Current Bid: $140,000", "Ending in 8h 45m", placeholderTint = Color(0xFF2F7FD8), priceValue = 140_000, minutesLeft = 525),
-    AuctionItem("2018 Mercedes-Benz G63 AMG", "Current Bid: $95,000", "Ending in 12h 10m", placeholderTint = Color(0xFF3A3D42), priceValue = 95_000, minutesLeft = 730),
+    AuctionItem("2022 BMW M5", "Current Bid: $85,000", "Ending in 2h 15m", placeholderTint = Color(0xFF8E959E), category = "Car", priceValue = 85_000, minutesLeft = 135),
+    AuctionItem("Wireless Headphones Pro", "Current Bid: $320", "Ending in 1h 05m", placeholderTint = Color(0xFF5A68E1), category = "Electronic", priceValue = 320, minutesLeft = 65),
+    AuctionItem("2021 Porsche 911 GT3", "Current Bid: $140,000", "Ending in 8h 45m", placeholderTint = Color(0xFF2F7FD8), category = "Car", priceValue = 140_000, minutesLeft = 525),
+    AuctionItem("Queen Bed Frame", "Current Bid: $760", "Ending in 1d 4h", placeholderTint = Color(0xFFE0762B), category = "Bed", priceValue = 760, minutesLeft = 1680),
 )
 
 private val featuredVehicles = listOf(
-    AuctionItem("2020 Lamborghini Huracan Evo", "Reserve Price: $180,000", "Starts in 1d 4h", placeholderTint = Color(0xFFE8731C)),
+    AuctionItem("2020 Lamborghini Huracan Evo", "Reserve Price: $180,000", "Starts in 1d 4h", placeholderTint = Color(0xFFE8731C), category = "Car"),
 )
 
 private val upcomingAuctions = listOf(
-    AuctionItem("2022 Ferrari Roma", "Starts at $200,000", "Starts in 3d 12h", placeholderTint = Color(0xFF9AA0A8)),
+    AuctionItem("2022 Ferrari Roma", "Starts at $200,000", "Starts in 3d 12h", placeholderTint = Color(0xFF9AA0A8), category = "Car"),
 )
 
 @Composable
@@ -111,9 +111,15 @@ fun HomeScreen(
 ) {
     var filter by rememberSaveable(stateSaver = AuctionFilterSaver) { mutableStateOf(AuctionFilter()) }
     var showFilter by rememberSaveable { mutableStateOf(false) }
-    val visibleAuctions = remember(filter) { currentAuctions.applyFilter(filter) }
 
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
+
+    val visibleAuctions = remember(filter, selectedCategory) {
+        currentAuctions
+            .filter { selectedCategory == "All" || it.category == selectedCategory }
+            .applyFilter(filter)
+    }
+
     val filteredProducts = remember(selectedCategory) {
         sampleProducts.filter { selectedCategory == "All" || it.category == selectedCategory }
     }
@@ -137,19 +143,25 @@ fun HomeScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item(key = "hero") { HeroBanner() }
+            item(key = "hero") {
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    HeroBanner()
+                }
+            }
 
             item(key = "top_deals_header") {
-                Spacer(Modifier.height(4.dp))
-                SectionHeader("Top Deals", onViewAll = onViewAllClick)
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    SectionHeader("Top Deals", onViewAll = onViewAllClick)
+                }
             }
 
             item(key = "category_chips") {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(productCategories, key = { it }) { name ->
@@ -167,7 +179,7 @@ fun HomeScreen(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp),
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("No products in this category", color = Gray, fontSize = 14.sp)
@@ -175,29 +187,61 @@ fun HomeScreen(
                 }
             } else {
                 items(filteredProducts, key = { "product_${it.id}" }) { product ->
-                    ProductRow(product = product, onClick = onProductClick)
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        ProductRow(product = product, onClick = onProductClick)
+                    }
                 }
             }
 
             item(key = "current_auctions_header") {
-                SectionHeader("Current Auctions", onViewAll = onViewAllClick)
-            }
-            if (visibleAuctions.isEmpty()) {
-                item(key = "empty_auctions") { EmptyResults(onReset = { filter = AuctionFilter() }) }
-            } else {
-                items(visibleAuctions, key = { "auction_${it.title}" }) { item ->
-                    AuctionCard(item, onAuctionClick)
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    SectionHeader("Current Auctions", onViewAll = onViewAllClick)
                 }
             }
 
-            item(key = "featured_header") { SectionHeader("Featured Vehicles") }
-            items(featuredVehicles, key = { "featured_${it.title}" }) { item ->
-                AuctionCard(item, onAuctionClick)
+            if (visibleAuctions.isEmpty()) {
+                item(key = "empty_auctions") {
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        EmptyResults(onReset = {
+                            filter = AuctionFilter()
+                            selectedCategory = "All"
+                        })
+                    }
+                }
+            } else {
+                items(visibleAuctions, key = { "auction_${it.title}" }) { item ->
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        AuctionCard(item, onAuctionClick)
+                    }
+                }
             }
 
-            item(key = "upcoming_header") { SectionHeader("Upcoming Auctions") }
-            items(upcomingAuctions, key = { "upcoming_${it.title}" }) { item ->
-                AuctionCard(item, onAuctionClick)
+            val filteredFeatured = featuredVehicles.filter { selectedCategory == "All" || it.category == selectedCategory }
+            if (filteredFeatured.isNotEmpty()) {
+                item(key = "featured_header") {
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        SectionHeader("Featured Vehicles")
+                    }
+                }
+                items(filteredFeatured, key = { "featured_${it.title}" }) { item ->
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        AuctionCard(item, onAuctionClick)
+                    }
+                }
+            }
+
+            val filteredUpcoming = upcomingAuctions.filter { selectedCategory == "All" || it.category == selectedCategory }
+            if (filteredUpcoming.isNotEmpty()) {
+                item(key = "upcoming_header") {
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        SectionHeader("Upcoming Auctions")
+                    }
+                }
+                items(filteredUpcoming, key = { "upcoming_${it.title}" }) { item ->
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        AuctionCard(item, onAuctionClick)
+                    }
+                }
             }
         }
     }

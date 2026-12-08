@@ -24,6 +24,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.leap.bidapplication.Components.AuctionCard
+import com.leap.bidapplication.Components.SurfaceGray
+import com.leap.bidapplication.Model.AuctionItem
+import com.leap.bidapplication.Model.browseCategories
 
 // ───────────────────────── BrowsePage ─────────────────────────
 @Composable
@@ -112,8 +116,8 @@ fun ItemListScreen(
                             Text(sort.label, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Icon(Icons.Default.KeyboardArrowDown, null, Modifier.size(16.dp))
                         }
-                        DropdownMenu(sortMenu, { sortMenu = false }) {
-                            SortOption.values().forEach { o ->
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            SortOption.entries.forEach { o ->
                                 DropdownMenuItem(text = { Text(o.label) }, onClick = { sort = o; sortMenu = false })
                             }
                         }

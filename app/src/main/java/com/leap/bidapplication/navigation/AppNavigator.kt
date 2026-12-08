@@ -54,7 +54,7 @@ class AppNavigator(initial: List<NavEntry>) {
 
     private val stack = mutableStateListOf<NavEntry>().apply { addAll(initial) }
 
-    val current: NavEntry get() = stack.last()
+    val current: NavEntry get() = stack.lastOrNull() ?: NavEntry(Route.Onboarding)
     val canGoBack: Boolean get() = stack.size > 1
 
     fun navigate(route: Route, arg: String? = null, clearBackStack: Boolean = false) {
